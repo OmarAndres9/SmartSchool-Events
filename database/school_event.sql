@@ -233,4 +233,41 @@ ALTER TABLE reportes ADD CONSTRAINT reportes_fk_2 FOREIGN KEY ("Codigo_Event") R
 ALTER TABLE usuario_roles ADD CONSTRAINT usuario_roles_fk_1 FOREIGN KEY ("Codigo_Usuar") REFERENCES usuario ("Codigo_Usuar") ON DELETE CASCADE;
 ALTER TABLE usuario_roles ADD CONSTRAINT usuario_roles_fk_2 FOREIGN KEY ("Codigo_Rol") REFERENCES roles ("Codigo_Rol") ON DELETE CASCADE;
 
+-- Table: permissions (permisos)
+CREATE TABLE IF NOT EXISTS permissions (
+  id serial PRIMARY KEY,
+  name varchar(100) NOT NULL,
+  guard_name varchar(100),
+  created_at timestamp DEFAULT now(),
+  updated_at timestamp DEFAULT now()
+);
+
+INSERT INTO permissions (name, guard_name) VALUES
+('manage_events','web'),
+('manage_resources','web'),
+('view_reports','web');
+
+-- Table: role_has_permissions
+CREATE TABLE IF NOT EXISTS role_has_permissions (
+  permission_id int NOT NULL,
+  role_id varchar(10) NOT NULL,
+  PRIMARY KEY (permission_id, role_id),
+  CONSTRAINT rhp_perm_fk FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE,
+  CONSTRAINT rhp_role_fk FOREIGN KEY (role_id) REFERENCES roles("Codigo_Rol") ON DELETE CASCADE
+);
+
+-- Table: model_has_roles (polimórfica)
+CREATE TABLE IF NOT EXISTS model_has_roles (
+  role_id varchar(10) NOT NULL,
+  model_type varchar(191) NOT NULL,
+  model_id varchar(191) NOT NULL,
+  PRIMARY KEY (role_id, model_type, model_id),
+  CONSTRAINT mhr_role_fk FOREIGN KEY (role_id) REFERENCES roles("Codigo_Rol") ON DELETE CASCADE
+);
+
+-- Compatibility views: crear alias con nombres más estándar (recursos, usuarios)
+CREATE OR REPLACE VIEW recursos AS SELECT "Codigo_Recurs" AS id, "Nomb_Recurs" AS nombre, "Tipo_Recurs" AS tipo, "Ubicacion" AS ubicacion, "Estado" AS estado, "Fecha_Entreg" AS fecha_entrega, "Fecha_Devoluc" AS fecha_devolucion FROM recurso_logistica;
+
+CREATE OR REPLACE VIEW usuarios AS SELECT "Codigo_Usuar" AS id, "Nombre" AS nombre, "Documento" AS documento, "Tip_Doc" AS tipo_documento, "Usuario" AS username, "Correo" AS correo FROM usuario;
+
 COMMIT;
